@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <title>Quiz App</title>
+        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+        <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+
+        <style>
+        /* ---------------- GLOBAL ---------------- */
+        body {
+            margin: 0;
+            height: 100vh;
+            background: url("https://i.pinimg.com/originals/57/b9/e5/57b9e5526b70cecc4558a284330e0c1d.gif") no-repeat center/cover;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Times New Roman', monospace;
+        }
+
+        #homePage { display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100vh; }
+        #quizPage { display: none; }
+
+        .members-list {
+           
+            top: 50px;
+            left: 30px;
+            background: rgba(176, 0, 230, 0.927);
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-family: "Press Start 2P", sans-serif;
+            font-size: 14px;
+            z-index: 1000;
+        }
+
+        .members-list {
+            margin-top: 40px;
+            background: rgba(93, 7, 221, 0.452);
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-family: "Press Start 2P", sans-serif;
+            font-size: 14px;
+        }
+
+        .members-list h3 {
+            margin: 0 0 5px 0;
+            font-size: 12px;
+            color: #fff;
+        }
+
+        .members-list ul {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            color: #fff; 
+        }
+
+        .members-list li {
+            margin-bottom: 3px;
+            color: #fff;
+        }
+
+        /* ---------------- HOME PAGE ---------------- */
+        .title {      
+            color: #ffd700;
+            font-size: 2rem;
+            text-align: center;
+            margin-top: -10px;
+        }
+
+        .start-btn {
+            font-size: 32px;
+            letter-spacing: 3px;
+            padding: 20px 40px;
+            background: #1c434a;
+            color: #ffd700;
+            border: 6px solid #1b2121;
+            border-radius: 4px;
+            box-shadow: 0 0 0 8px #057569;
+            cursor: pointer;
+            image-rendering: pixelated;
+        }
+
+        .start-btn:hover { background: #7fff00; transform: scale(1.2); }
+        .start-btn:active { background: #bcd921; }
+
+        /* ---------------- QUIZ PAGE ---------------- */
+        nav {
+            position: absolute;
+            top: 25px;
+            left: 25px;
+            right: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px 20px;
+            border-radius: 12px;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            font-size: 30px;
+            transition: color 0.3s ease, transform 0.3s ease;
+        }
+
+        nav a:hover { color: #FFD700; transform: scale(1.2); }
+
+        .scroll-section {
+            height: 58vh;
+            overflow-y: scroll;
+            scroll-behavior: smooth;
+            padding: 70px 0;
+        }
+
+        .scroll-section::-webkit-scrollbar { width: 0; }
+
+        .box {
+            width: 80%;
+            max-width: 900px;
+            margin: 40px auto;
+            background: rgba(138,167,188,0.737);
+            border-radius: 25px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.605);
+            backdrop-filter: blur(3px);
+            transition: filter 0.4s ease, transform 0.4s ease;
+            padding: 30px;
+            color: rgb(0,0,0);
+        }
+
+        .blurred { filter: blur(4px) brightness(0.8); transform: scale(0.9); }
+
+        .question { font-size: 28px; margin-bottom: 20px; text-align: center; font-weight: bold; }
+
+        .choices { display: flex; flex-direction: column; gap: 15px; }
+        .choice {
+            display:flex; align-items:center; gap:15px;
+            background: rgba(255,255,255,0.15);
+            padding:12px 15px; border-radius:12px; cursor:pointer; transition:0.2s ease;
+        }
+        .choice:hover { background: rgba(255,255,255,0.25); }
+        .choice input[type="radio"] { width:22px; height:22px; cursor:pointer; }
+        .choice-text { font-size:20px; cursor:pointer; }
+
+        /* locked state after answering */
+        .locked {
+            filter: blur(2px) grayscale(0.08);
+            opacity: 0.95;
+            pointer-events: none;
+        }
+
+        #resultPopup {
+            position:fixed; top:0; left:0; width:100%; height:100%;
+            background: rgba(0,0,0,0.35); display:none; justify-content:center; align-items:center;
+            backdrop-filter: blur(3px); opacity:0; transition:opacity 0.25s ease; pointer-events:none;
+            z-index:9999;
+        }
+        #resultPopup.open { display:flex; opacity:1; pointer-events:auto; }
+
+        .result-card {
+            width:70%; max-width:500px; text-align:center;
+            background: rgba(150,180,210,0.95); padding:40px; border-radius:30px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+        }
+        .result-title { font-size:45px; margin:0; font-weight:bold; }
+        .result-score { font-size:38px; margin:15px 0; }
+        .result-message { font-size:22px; color:purple; margin-top:10px; }
+        .result-time { font-size:18px; color:#333; margin-top:8px; }
+
+        #closeResult {
+            margin-top:25px; padding:10px 30px; border:none; border-radius:12px;
+            background:#64eb25; color:white; font-size:20px; cursor:pointer;
+        }
+
+        .finish-btn {
+            position:absolute; bottom:40px; left:50%; transform:translateX(-50%);
+            color:white; border:none; background:rgba(0,0,0,0.5); padding:10px 25px;
+            border-radius:12px; cursor:pointer; transition:0.2s ease; font-size:22px;
+        }
+        .finish-btn:hover { background:#64eb25; scale:1.05; }
+
+        .unanswered-warning { border:3px solid red !important; background:rgba(255,0,0,0.15) !important; transition:0.3s ease; }
+
+        #timer {
+            background: rgba(0,0,0,0.6);
+            color: #fff;
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-size: 20px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        </style>
+    </head>
+
+    <body>
+
+        <!-- Background Music & Sounds -->
+        <audio id="bgmusic" src="https://cdn.pixabay.com/audio/2024/11/11/audio_8accbed1d8.mp3" loop></audio>
+        <audio id="clickSound" src="https://cdn.pixabay.com/audio/2024/12/10/audio_fd182baba1.mp3"></audio>
+        <audio id="finishSound" src="https://assets.mixkit.co/active_storage/sfx/866/866-preview.mp3"></audio>
+
+        
+        <!-- ---------------- HOME PAGE ---------------- -->
+        <div id="homePage">
+            <div class="title">
+                <h2>✩Let's do some QUIZ GAME!✩</h2>
+            </div>
+            <button class="start-btn" id="startQuiz">START</button>
+
+            <div class="members-list">
+            <h3>Members:</h3>
+            <ul>
+                        <li>Amoy, Rose Jean</li>
+                        <li>Laurente, Ginalyn</li>
+                        <li>San Pascual, Caira Grace</li>
+            </ul>
+        </div>
+
+        </div>
+
+        <!-- ---------------- QUIZ PAGE ---------------- -->
+        <div id="quizPage">
+            <nav>
+                <a href="#" id="endQuizBtn" class="navLink">END</a>
+                <h1 style="margin:0; color:#ffd700; font-size:1.8rem; flex:1; text-align:center;">QUIZ: JAVASCRIPT/JQUERY</h1>
+                <div id="timer">00:00</div>
+            </nav>
+
+            <div class="scroll-section" id="scrollArea">
+                <!-- Questions will be dynamically generated here -->
+            </div>
+
+            <div id="resultPopup">
+                <div class="result-card">
+                    <h1 class="result-title">Score:</h1>
+                    <h2 class="result-score">0/0</h2>
+                    <p class="result-message">message</p>
+                    <p class="result-time">Time taken: 00:00</p>
+                    <button id="closeResult">OK</button>
+                </div>
+            </div>
+
+            <button class="finish-btn" id="finishBtn">FINISH</button>
+        </div>
+
+        <script>
+        $(document).ready(function() {
+            /* ---------------- QUIZ DATA ---------------- */
+            const quizData = [
+                { question: "JAVA is short for JavaScript.", choices: [{ text: "FALSE", correct: true }, { text: "TRUE", correct: false }] },
+                { question: "Who invented JavaScript?", choices: [{ text: "Tim Berners-Lee", correct: false }, { text: "Brendan Eich", correct: true }, { text: "Haakon Wium Lie", correct: false }, { text: "Charles Babbage", correct: false }] },
+                { question: "In HTML, JavaScripts must be inserted inside which HTML tags?", choices: [{ text: "head and /head", correct: false }, { text: "javascript and /javascript", correct: false }, { text: "script and /script", correct: true }, { text: "none of the above", correct: false }] },
+                { question: "What is the correct file extension for JavaScript files?", choices: [{ text: ".js", correct: true }, { text: ".jv", correct: false }, { text: ".jvs", correct: false }, { text: ".jj", correct: false }] },
+                { question: "What is a correct syntax for assigning a value to a variable?", choices: [{ text: "x : 5", correct: false }, { text: "x == 5", correct: false }, { text: "x = 5", correct: true }, { text: "x -> 5", correct: false }] },
+                { question: "Which one is NOT a legal variable name?", choices: [{ text: "FirstName", correct: false }, { text: "-FirstName", correct: true }, { text: "$FirstName", correct: false }, { text: "_FirstName", correct: false }] },
+                { question: "What is a correct syntax for creating a comment in JavaScript?", choices: [{ text: "# this is a comment", correct: false }, { text: "// this is a comment", correct: true }, { text: "'' this is a comment", correct: false }, { text: "## this is a comment", correct: false }] },
+                { question: "What is NOT a correct syntax for declaring variables?", choices: [{ text: "dim x;", correct: true }, { text: "let x;", correct: false }, { text: "const x;;", correct: true }, { text: "var x;", correct: false }] },
+                { question: "JavaScript variable names are case in-sensitive, meaning name is the same as NAME", choices: [{ text: "FALSE", correct: true }, { text: "TRUE", correct: false }] },
+                { question: "What does PHP stand for?", choices: [{ text: "PHP: Hyperformat Programming", correct: false }, { text: "PHP: Hyperspeed Performance", correct: false }, { text: "PHP: Hypertext Preprocessor", correct: true }, { text: "PHP: Hyperlink Pages", correct: false }] }
+            ];
+
+            function shuffle(array) {
+                for (let i = array.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [array[i], array[j]] = [array[j], array[i]];
+                }
+                return array;
+            }
+
+            function generateQuiz() {
+                const $scrollArea = $("#scrollArea");
+                $scrollArea.empty();
+                const shuffledQuestions = shuffle([...quizData]);
+
+                shuffledQuestions.forEach((q, idx) => {
+                    const shuffledChoices = shuffle([...q.choices]);
+                    let boxHtml = `<div class="box">
+                        <div class="question">${idx + 1}. ${q.question}</div>
+                        <div class="choices">`;
+                    shuffledChoices.forEach((c, cidx) => {
+                        // ensure data-correct is a string "true"/"false" so jQuery .data() parses consistently
+                        const correctAttr = c.correct ? "true" : "false";
+                        boxHtml += `<label class="choice">
+                            <input type="radio" name="q${idx+1}" data-correct="${correctAttr}" />
+                            <span class="choice-text">${c.text}</span>
+                        </label>`;
+                    });
+                    boxHtml += `</div></div>`;
+                    $scrollArea.append(boxHtml);
+                });
+                $scrollArea.append('<div class="box"><h1 style="text-align:center;">You did great!</h1></div>');
+            }
+
+            function getTotalQuestions() { return $(".box").has("input[type='radio']").length; }
+            function formatSeconds(sec){ const m = Math.floor(sec/60).toString().padStart(2,"0"); const s = (sec%60).toString().padStart(2,"0"); return `${m}:${s}`; }
+
+            /* ---------------- TIMER ---------------- */
+            const INITIAL_DURATION = 6*60;
+            let intervalId = null;
+            let remaining = INITIAL_DURATION;
+
+            function updateTimerDisplay() {
+                $("#timer").text(formatSeconds(remaining));
+                $("#timer").css("background", remaining<=10 ? "rgba(200,0,0,0.85)" : "rgba(0,0,0,0.6)");
+            }
+
+            function stopTimer() { if(intervalId){ clearInterval(intervalId); intervalId=null; } }
+            function startTimer(duration){ stopTimer(); remaining=duration; updateTimerDisplay(); intervalId = setInterval(()=>{ remaining--; updateTimerDisplay(); if(remaining<=0){ stopTimer(); $("#finishBtn").trigger("click"); }},1000); }
+            function resetTimer(){ startTimer(INITIAL_DURATION); }
+            function getTimeData(){ return {remaining:remaining, initial:INITIAL_DURATION}; }
+
+            window.startTimer=startTimer; window.stopTimer=stopTimer; window.resetTimer=resetTimer; window.getTimeData=getTimeData;
+
+            /* ---------------- START / END ---------------- */
+            $("#startQuiz").click(function() {
+                const clickSound = document.getElementById("clickSound");
+                clickSound.currentTime=0; clickSound.play().catch(()=>{});
+                generateQuiz();
+                $("#homePage").fadeOut(600,function(){
+                    $("#quizPage").fadeIn(600);
+                    if(typeof startTimer==="function") startTimer(INITIAL_DURATION);
+                    const bgMusic=document.getElementById("bgmusic");
+                    bgMusic.volume=0.4; bgMusic.play().catch(()=>{});
+                });
+            });
+
+            $("#endQuizBtn").click(function(e){
+                e.preventDefault();
+                const clickSound = document.getElementById("clickSound");
+                clickSound.currentTime=0; clickSound.play().catch(()=>{});
+                $("#quizPage").fadeOut(600,function(){
+                    $("#homePage").fadeIn(600);
+                    $("input[type='radio']").prop("checked",false).prop("disabled", false);
+                    $("#scrollArea").animate({scrollTop:0},400);
+                    $(".result-score").text("0/"+getTotalQuestions());
+                    $(".result-time").text("Time taken: 00:00");
+                    if(typeof resetTimer==="function") resetTimer();
+                });
+            });
+
+            /* ---------------- QUIZ INTERACTIONS ---------------- */
+            // when user selects an answer: lock that question (disable radios) and scroll to next
+            $("#scrollArea").on("change","input[type='radio']",function(){
+                const clickSound = document.getElementById("clickSound");
+                clickSound.currentTime=0; clickSound.play().catch(()=>{});
+                let $input = $(this);
+                let currentBox = $input.closest(".box");
+
+                // lock this box so user cannot change their answer
+                if (!currentBox.hasClass("locked")) {
+                    currentBox.find("input[type='radio']").prop("disabled", true);
+                    currentBox.addClass("locked");
+                    currentBox.removeClass("unanswered-warning");
+                }
+
+                // scroll to next question if exists
+                let nextBox = currentBox.nextAll(".box").has("input[type='radio']").first();
+                if(nextBox.length){
+                    let scrollTop = nextBox.position().top + $("#scrollArea").scrollTop() - $("#scrollArea").height()/2 + nextBox.height()/2;
+                    $("#scrollArea").animate({scrollTop:scrollTop},500);
+                }
+            });
+
+            $("#finishBtn").click(function(){
+                let score=0,total=getTotalQuestions();
+                $("input[type='radio']:checked").each(function(){
+                    const correctVal = $(this).data("correct");
+                    // jQuery .data() parses "true"/"false" to boolean; handle both boolean and string
+                    const isCorrect = correctVal === true || String(correctVal) === "true";
+                    if(isCorrect) score++;
+                });
+                $(".result-score").text(score+"/"+total);
+
+                let message = (score===total) ? "Perfect! You're amazing!" : (score>=total/2) ? "Good job! Keep improving!" : "Don't give up! Try again!";
+                $(".result-message").text(message);
+
+                if(typeof stopTimer==="function") stopTimer();
+
+                let elapsed = Math.max(0, (typeof getTimeData==="function" ? getTimeData().initial - getTimeData().remaining : 0));
+                $(".result-time").text("Time taken: " + formatSeconds(elapsed));
+
+                const finishSound = document.getElementById("finishSound");
+                finishSound.currentTime = 0;
+                finishSound.play().catch(()=>{});
+
+                $("#resultPopup").addClass("open");
+            });
+
+            $("#closeResult").click(function(){
+                const clickSound = document.getElementById("clickSound");
+                clickSound.currentTime = 0;
+                clickSound.play().catch(()=>{});
+
+                $("#resultPopup").removeClass("open");
+
+                // Reset quiz for new randomization
+                generateQuiz();
+                $("input[type='radio']").prop("checked", false).prop("disabled", false);
+                $("#scrollArea").animate({ scrollTop: 0 }, 400);
+                $(".result-score").text("0/" + getTotalQuestions());
+                $(".result-time").text("Time taken: 00:00");
+                if(typeof resetTimer === "function") resetTimer();
+            });
+
+        });
+        </script>
+
+    </body>
+</html>
